@@ -1,0 +1,1 @@
+import{t as D}from"./chunk-ZzBcEbZd.js";var i=D(`SignInWithApple`,{web:()=>import(`./chunk-CtMHkAS-.js`).then(p=>new p.SignInWithAppleWeb)});export{i as SignInWithApple};
