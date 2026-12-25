@@ -21,6 +21,7 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { BootstrapService } from './feature/bootstrap/bootstrap.service';
 import { companyProfile } from './feature/company/company.data';
+import { deviceLanguage } from './feature/i18n/device-language';
 
 const initializeBootstrapData = (bootstrapService: BootstrapService) => () =>
 	bootstrapService.initialize();
@@ -62,8 +63,7 @@ export const appConfig: ApplicationConfig = {
 			defaultLanguage: environment.defaultLanguage,
 			languages: environment.languages,
 			folder: '/i18n/',
-			// a Ukrainian browser starts in Ukrainian; everyone else in English until they pick
-			detectLanguage: ['browser'],
+			detectLanguage: [deviceLanguage],
 		}),
 		{
 			provide: APP_INITIALIZER,
