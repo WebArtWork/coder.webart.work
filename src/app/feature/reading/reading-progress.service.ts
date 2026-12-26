@@ -16,7 +16,9 @@ export class ReadingProgressService {
 	private readonly _auth = inject(AuthService);
 	private readonly _data = inject(UserDataService);
 	private readonly _practice = inject(PracticeProgressService);
-	private _uid: string | null = null;
+	private _current: { uid: string; guest: boolean } | null = null;
+	/** Marks taken off while the saved ones were loading, so they do not come back. */
+	private readonly _unmarked = new Set<string>();
 
 	/** Slugs the user marked as read. */
 	readonly marked = signal<string[]>(this._load());
@@ -36,22 +38,26 @@ export class ReadingProgressService {
 
 	toggle(slug: string) {
 		const marked = this.marked();
-		const next = marked.includes(slug) ? marked.filter((item) => item !== slug) : [...marked, slug];
-		this._setLocal(next);
-		if (this._uid) void this._data.saveReading(this._uid, next);
+		const read = !marked.includes(slug);
+		this._setLocal(read ? [...marked, slug] : marked.filter((item) => item !== slug));
+		if (read) this._unmarked.delete(slug);
+		else this._unmarked.add(slug);
+		if (this._current) void this._data.setRead(this._current.uid, slug, read);
 	}
 
-	/** A user arrived; as with the practice results, a new guest starts empty and anything else adds up. */
+	/** A user arrived; as with the practice results, only a guest's marks move on to the next account. */
 	private async _adopt(user: User) {
-		const previous = this._uid;
-		this._uid = user.uid;
-		if (previous === user.uid) return;
-		if (previous && user.isAnonymous) this._setLocal([]);
+		const previous = this._current;
+		this._current = { uid: user.uid, guest: user.isAnonymous };
+		if (previous?.uid === user.uid) return;
+		if (previous && (user.isAnonymous || !previous.guest)) this._setLocal([]);
 
-		const remote = await this._data.loadReading(user.uid);
-		const merged = [...new Set([...this.marked(), ...remote])];
-		this._setLocal(merged);
-		if (merged.length !== remote.length) await this._data.saveReading(user.uid, merged);
+		this._unmarked.clear();
+		const saved = await this._data.mergeReading(user.uid, this.marked());
+		if (!saved || this._current.uid !== user.uid) return;
+		this._setLocal([...new Set([...this.marked(), ...saved])].filter((slug) => !this._unmarked.has(slug)));
+		// the merge may have saved them again
+		for (const slug of this._unmarked) void this._data.setRead(user.uid, slug, false);
 	}
 
 	private _setLocal(slugs: string[]) {

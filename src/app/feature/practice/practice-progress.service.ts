@@ -3,7 +3,7 @@ import { effect, inject, PLATFORM_ID, Service, signal, untracked } from '@angula
 import type { User } from 'firebase/auth';
 import { UserDataService } from '../account/user-data.service';
 import { AuthService } from '../auth/auth.service';
-import { mergeScores, PRACTICE_STORAGE_KEY, PracticeScore, PracticeScores, sameScores, scoreTotal } from './practice-score';
+import { mergeScores, PRACTICE_STORAGE_KEY, PracticeScore, PracticeScores, scoreTotal } from './practice-score';
 
 export type { PracticeScore } from './practice-score';
 
@@ -16,7 +16,7 @@ export class PracticeProgressService {
 	private readonly _isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 	private readonly _auth = inject(AuthService);
 	private readonly _data = inject(UserDataService);
-	private _current: { uid: string } | null = null;
+	private _current: { uid: string; guest: boolean } | null = null;
 
 	readonly scores = signal<PracticeScores>(this._load());
 
@@ -37,24 +37,23 @@ export class PracticeProgressService {
 		if (best && scoreTotal(best) >= scoreTotal(score)) return;
 		const next = { ...this.scores(), [slug]: score };
 		this._setLocal(next);
-		if (this._current) void this._data.saveScores(this._current.uid, next);
+		if (this._current) void this._data.mergeScores(this._current.uid, next);
 	}
 
 	/**
 	 * A user arrived: the first one of a visit, or another one after signing in or out.
-	 * A guest account that replaces another user starts empty; everything else adds up, so a guest's
-	 * results move into the Google account they sign in with.
+	 * Only a guest's results move on, into the account they sign in with; nobody else gets the results of the
+	 * account that was signed in before.
 	 */
 	private async _adopt(user: User) {
 		const previous = this._current;
-		this._current = { uid: user.uid };
+		this._current = { uid: user.uid, guest: user.isAnonymous };
 		if (previous?.uid === user.uid) return;
-		if (previous && user.isAnonymous) this._setLocal({});
+		if (previous && (user.isAnonymous || !previous.guest)) this._setLocal({});
 
-		const remote = await this._data.loadScores(user.uid);
-		const merged = mergeScores(this.scores(), remote);
-		this._setLocal(merged);
-		if (!sameScores(merged, remote)) await this._data.saveScores(user.uid, merged);
+		const saved = await this._data.mergeScores(user.uid, this.scores());
+		// a result can arrive, or the user can change, while this one loads
+		if (saved && this._current.uid === user.uid) this._setLocal(mergeScores(this.scores(), saved));
 	}
 
 	private _setLocal(scores: PracticeScores) {

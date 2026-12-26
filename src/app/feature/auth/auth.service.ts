@@ -1,11 +1,10 @@
 import { computed, inject, Service, signal } from '@angular/core';
 import type { Auth, AuthCredential, User } from 'firebase/auth';
 import { AccountService } from '../account/account.service';
-import { UserDataService } from '../account/user-data.service';
 import { FirebaseService } from '../firebase/firebase.service';
 import { PRACTICE_STORAGE_KEY } from '../practice/practice-score';
 import { READING_STORAGE_KEY } from '../reading/reading.model';
-import { SYSTEMS_STORAGE_KEY } from '../systems/systems.model';
+import { SYSTEMS_REMOVED_KEY, SYSTEMS_STORAGE_KEY } from '../systems/systems.model';
 
 type SignInProvider = 'google' | 'apple';
 
@@ -15,11 +14,11 @@ interface NativeSignIn {
 	authorizationCode?: string;
 }
 
-/** What differs between the providers: how a guest links, how a user signs in, and where the credential is in an error. */
+/** What differs between the providers: how a guest links, how a user signs in, and how to get the credential for an account that is already in use. */
 interface SignInFlow {
 	link(guest: User): Promise<User>;
 	signIn(): Promise<User>;
-	credentialFromError(error: unknown): AuthCredential | null;
+	credentialInUse(error: unknown): Promise<AuthCredential | null>;
 }
 
 /**
@@ -30,7 +29,6 @@ interface SignInFlow {
 export class AuthService {
 	private readonly _firebase = inject(FirebaseService);
 	private readonly _account = inject(AccountService);
-	private readonly _data = inject(UserDataService);
 
 	/**
 	 * `undefined` until Firebase restores the session; `null` only when even a guest could not be signed in.
@@ -62,14 +60,13 @@ export class AuthService {
 		if (!auth) throw new Error('Sign-in is only available in the browser.');
 
 		const { GoogleAuthProvider, linkWithPopup, signInWithPopup } = await import('firebase/auth');
-		const credentialFromError = (error: unknown) => GoogleAuthProvider.credentialFromError(error as never);
-		if (nativePlatform()) return this._signInNatively(auth, 'google', credentialFromError);
+		if (nativePlatform()) return this._signInNatively(auth, 'google');
 
 		const provider = new GoogleAuthProvider();
 		return this._signIn(auth, {
 			link: async (guest) => (await linkWithPopup(guest, provider)).user,
 			signIn: async () => (await signInWithPopup(auth, provider)).user,
-			credentialFromError,
+			credentialInUse: async (error) => GoogleAuthProvider.credentialFromError(error as never),
 		});
 	}
 
@@ -82,14 +79,13 @@ export class AuthService {
 		if (!auth) throw new Error('Sign-in is only available in the browser.');
 
 		const { OAuthProvider, linkWithPopup, signInWithPopup } = await import('firebase/auth');
-		const credentialFromError = (error: unknown) => OAuthProvider.credentialFromError(error as never);
-		if (nativePlatform()) return this._signInNatively(auth, 'apple', credentialFromError);
+		if (nativePlatform()) return this._signInNatively(auth, 'apple');
 
 		const provider = webAppleProvider(OAuthProvider);
 		return this._signIn(auth, {
 			link: async (guest) => (await linkWithPopup(guest, provider)).user,
 			signIn: async () => (await signInWithPopup(auth, provider)).user,
-			credentialFromError,
+			credentialInUse: async (error) => OAuthProvider.credentialFromError(error as never),
 		});
 	}
 
@@ -141,6 +137,7 @@ export class AuthService {
 		await this._signOutNatively();
 		localStorage.removeItem(PRACTICE_STORAGE_KEY);
 		localStorage.removeItem(SYSTEMS_STORAGE_KEY);
+		localStorage.removeItem(SYSTEMS_REMOVED_KEY);
 		localStorage.removeItem(READING_STORAGE_KEY);
 	}
 
@@ -152,12 +149,12 @@ export class AuthService {
 		try {
 			user = guest ? await flow.link(guest) : await flow.signIn();
 		} catch (error) {
-			const credential = flow.credentialFromError(error);
-			if (!guest || (error as { code?: string }).code !== 'auth/credential-already-in-use' || !credential) throw error;
+			if (!guest || (error as { code?: string }).code !== 'auth/credential-already-in-use') throw error;
+			const credential = await flow.credentialInUse(error);
+			if (!credential) throw error;
 			const { signInWithCredential } = await import('firebase/auth');
-			const guestScores = await this._data.loadScores(guest.uid);
+			// the guest's results are on this device too, and move over when the progress services see the new user
 			user = (await signInWithCredential(auth, credential)).user;
-			await this._data.mergeScores(user.uid, guestScores);
 		}
 
 		this.user.set(user);
@@ -166,11 +163,7 @@ export class AuthService {
 	}
 
 	/** The same sign-in with the credential from the device's own sheet: Google blocks its popup inside an app. */
-	private async _signInNatively(
-		auth: Auth,
-		provider: SignInProvider,
-		credentialFromError: SignInFlow['credentialFromError'],
-	): Promise<User> {
+	private async _signInNatively(auth: Auth, provider: SignInProvider): Promise<User> {
 		const [{ credential }, { linkWithCredential, signInWithCredential }] = await Promise.all([
 			this._nativeSignIn(provider),
 			import('firebase/auth'),
@@ -178,7 +171,9 @@ export class AuthService {
 		return this._signIn(auth, {
 			link: async (guest) => (await linkWithCredential(guest, credential)).user,
 			signIn: async () => (await signInWithCredential(auth, credential)).user,
-			credentialFromError,
+			// the error carries no credential here, unlike after a popup. Google's can be used again;
+			// Apple's works only once, so its sheet opens a second time
+			credentialInUse: async () => (provider === 'google' ? credential : (await this._nativeSignIn(provider)).credential),
 		});
 	}
 

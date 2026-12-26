@@ -36,8 +36,9 @@ export class FirebaseService {
 	async firestore(): Promise<Firestore | null> {
 		if (!this._isBrowser) return null;
 		this._firestore ??= (async () => {
-			const { getFirestore } = await import('firebase/firestore');
-			return getFirestore(await this._getApp());
+			const { initializeFirestore } = await import('firebase/firestore');
+			// optional fields of a system can be undefined, which Firestore refuses unless told to skip them
+			return initializeFirestore(await this._getApp(), { ignoreUndefinedProperties: true });
 		})();
 		return this._firestore;
 	}

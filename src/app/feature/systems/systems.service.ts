@@ -3,7 +3,7 @@ import { effect, inject, PLATFORM_ID, Service, signal, untracked } from '@angula
 import type { User } from 'firebase/auth';
 import { UserDataService } from '../account/user-data.service';
 import { AuthService } from '../auth/auth.service';
-import { mergeSystems, sameSystems, SystemItem, SystemLink, SystemNode, SystemPoint, SYSTEMS_STORAGE_KEY } from './systems.model';
+import { mergeSystems, SystemItem, SystemLink, SystemNode, SystemPoint, SYSTEMS_REMOVED_KEY, SYSTEMS_STORAGE_KEY } from './systems.model';
 import { SystemMutations, SystemTemplate } from './systems.templates';
 
 /** The user's systems. Kept in this browser and, for the current user, in Firestore, like the practice results. */
@@ -12,10 +12,12 @@ export class SystemsService {
 	private readonly _isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 	private readonly _auth = inject(AuthService);
 	private readonly _data = inject(UserDataService);
-	private _uid: string | null = null;
+	private _current: { uid: string; guest: boolean } | null = null;
 	private _timer: ReturnType<typeof setTimeout> | undefined;
 
-	readonly items = signal<SystemItem[]>(this._load());
+	readonly items = signal<SystemItem[]>(this._load(SYSTEMS_STORAGE_KEY));
+	/** Ids of systems removed here that the saved copy may still have. */
+	private _removed = this._load<string>(SYSTEMS_REMOVED_KEY);
 
 	constructor() {
 		effect(() => {
@@ -76,6 +78,7 @@ export class SystemsService {
 	}
 
 	remove(id: string) {
+		this._setRemoved([...this._removed, id]);
 		this._set(this.items().filter((item) => item.id !== id));
 	}
 
@@ -121,23 +124,43 @@ export class SystemsService {
 	/** Saves here at once and to Firestore a moment later, so a drag does not write on every step. */
 	private _set(items: SystemItem[]) {
 		this._setLocal(items);
-		if (!this._uid) return;
+		if (!this._current) return;
 		clearTimeout(this._timer);
-		const uid = this._uid;
-		this._timer = setTimeout(() => void this._data.saveSystems(uid, this.items()), 600);
+		const { uid } = this._current;
+		this._timer = setTimeout(() => void this._sync(uid), 600);
 	}
 
-	/** A user arrived; as with the practice results, a new guest starts empty and anything else adds up. */
+	/** A user arrived; as with the practice results, only a guest's systems move on to the next account. */
 	private async _adopt(user: User) {
-		const previous = this._uid;
-		this._uid = user.uid;
-		if (previous === user.uid) return;
-		if (previous && user.isAnonymous) this._setLocal([]);
+		const previous = this._current;
+		this._current = { uid: user.uid, guest: user.isAnonymous };
+		if (previous?.uid === user.uid) return;
+		clearTimeout(this._timer);
+		if (previous && (user.isAnonymous || !previous.guest)) {
+			this._setLocal([]);
+			this._setRemoved([]);
+		}
+		await this._sync(user.uid);
+	}
 
-		const remote = await this._data.loadSystems(user.uid);
-		const merged = mergeSystems(this.items(), remote);
-		this._setLocal(merged);
-		if (!sameSystems(merged, remote)) await this._data.saveSystems(user.uid, merged);
+	/** Merges the systems here with the saved ones, both ways. */
+	private async _sync(uid: string) {
+		const removed = this._removed;
+		const saved = await this._data.mergeSystems(uid, this.items(), removed);
+		// the user can change, and systems can be edited or removed, while this runs
+		if (!saved || this._current?.uid !== uid) return;
+		this._setLocal(mergeSystems(this.items(), saved).filter((item) => !this._removed.includes(item.id)));
+		this._setRemoved(this._removed.filter((id) => !removed.includes(id)));
+	}
+
+	private _setRemoved(ids: string[]) {
+		this._removed = ids;
+		if (!this._isBrowser) return;
+		try {
+			localStorage.setItem(SYSTEMS_REMOVED_KEY, JSON.stringify(ids));
+		} catch {
+			// storage full or blocked: remembered for this visit only
+		}
 	}
 
 	private _setLocal(items: SystemItem[]) {
@@ -150,11 +173,11 @@ export class SystemsService {
 		}
 	}
 
-	private _load(): SystemItem[] {
+	private _load<T = SystemItem>(key: string): T[] {
 		if (!this._isBrowser) return [];
 		try {
-			const raw = localStorage.getItem(SYSTEMS_STORAGE_KEY);
-			return raw ? (JSON.parse(raw) as SystemItem[]) : [];
+			const raw = localStorage.getItem(key);
+			return raw ? (JSON.parse(raw) as T[]) : [];
 		} catch {
 			return [];
 		}
