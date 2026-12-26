@@ -30,6 +30,7 @@ export type IconName =
 	| 'qr'
 	| 'glossary'
 	| 'systems'
+	| 'roadmap'
 	| 'center';
 
 interface IconPair {
@@ -263,6 +264,15 @@ export const ICONS: Record<IconName, IconPair> = {
 		),
 		iconoir: iconoirGroup(
 			'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 6h7M7.3 8.2l3.4 7.6M16.7 8.2l-3.4 7.6"/>',
+		),
+	},
+	// a winding route between a start and a goal
+	roadmap: {
+		solar: solarGroup(
+			'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/>',
+		),
+		iconoir: iconoirGroup(
+			'<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/>',
 		),
 	},
 	center: {

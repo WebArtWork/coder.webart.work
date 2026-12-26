@@ -6,6 +6,11 @@ const company = await readJson('src/data/company/company.json');
 const theory = await readJson('src/data/theory/catalog.json');
 const challenges = (await readJson('src/data/challenges/index.json')).challenges;
 const generation = await readJson('tools/seo/brand/generation-prompts.json');
+const precomposedCovers = new Map(
+	(await readJson('tools/seo/image-prompts.json'))
+		.filter((entry) => entry.precomposed)
+		.map((entry) => [entry.file, entry]),
+);
 const pages = {
 	'/': { title: company.title, description: company.description, image: '/seo/dashboard.jpg' },
 	'/theories': {
@@ -30,11 +35,17 @@ for (const challenge of challenges) {
 		image: '/seo/practice.jpg',
 	};
 }
+pages['/roadmap'] = {
+	title: 'Learning roadmap: 120 lessons in 12 modules',
+	description:
+		'Follow the Coder course in order: 12 modules of 10 lessons each, from programming principles to AI-driven engineering, each with practice and a closing system design challenge.',
+	image: '/seo/roadmap.jpg',
+};
 pages['/glossary'] = {
 	title: 'Developer glossary: 354 terms',
 	description:
 		'354 software development terms in 15 categories, explained in everyday language in English and Ukrainian: code, web, data, Git, architecture, testing, security, cloud and AI-assisted development.',
-	image: '/seo/theory.jpg',
+	image: '/seo/glossary.jpg',
 };
 for (const topic of theory.topics)
 	pages[`/theories/${topic.slug}`] = {
@@ -59,6 +70,11 @@ for (const [slug, title, description] of [
 		'Licenses and credits',
 		'Software licensing and credits for the Coder architecture learning platform.',
 	],
+	[
+		'support',
+		'Support',
+		'Contact Coder for help with lessons and exercises, or report a problem with the app.',
+	],
 ])
 	pages[`/${slug}`] = { title, description, image: `/seo/${slug}.jpg` };
 company.pageSeo = pages;
@@ -78,6 +94,8 @@ const wrap = (title) => {
 };
 const entries = files.map((file, index) => {
 	const route = Object.keys(pages).find((key) => pages[key].image === `/seo/${file}`) ?? null;
+	const precomposed = precomposedCovers.get(`src/assets/seo/${file}`);
+	if (precomposed) return { ...precomposed, route };
 	const coverCopy = generation.seoCoverCopy?.[route];
 	const category = file.startsWith('theory')
 		? 'Lessons'

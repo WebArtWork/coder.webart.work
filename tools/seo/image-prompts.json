@@ -1131,5 +1131,29 @@
 		"source": "tools/seo/brand/seo-artwork-2026-11-04.png",
 		"prompt": "Use case: ads-marketing. Asset type: fresh master artwork for Coder's software engineering learning website Open Graph share covers. Generate a brand-new image, NOT a copy of the previous artwork. Wide landscape composition approximately 1200:630. Scene: perfectly flat very dark charcoal studio backdrop #10191E. Subject: a beautifully engineered modular software system visualized as a compact architectural exploded assembly, three organized tiers of graphite rectangular chassis, translucent cobalt-blue glass modules and precise thin mint-green #75E8C8 signal paths linking their ports. Clearly separated modules, carefully routed right-angle connections, a few small luminous connector nodes. Restrained premium editorial 3D product illustration, axonometric perspective, refined bevels, soft directional studio light, subtle realistic shadows, crisp silhouettes, no excessive glow. Composition: the ENTIRE sculptural assembly sits inside the RIGHT 44 percent of the canvas, between x=57% and x=94%, and between y=15% and y=83%. The LEFT 54 percent must remain completely empty, uniform flat charcoal negative space for large typography to be added by the project's existing renderer. Keep all modules clear of the canvas edges. Use fewer larger shapes rather than a busy network. The artwork should convey thoughtfully designed boundaries, composable systems, and reliable connections. No text, no letters, no numbers, no logos, no icons, no watermark, no screens, no people, no chess motifs. Opaque background.",
 		"composition": "1200x630 JPEG; fresh generated software module artwork on the right, existing Coder mark, section label and measured typography on the left. Retired filenames remain unreferenced generic covers."
+	},
+	{
+		"file": "src/assets/seo/glossary.jpg",
+		"route": "/glossary",
+		"precomposed": true,
+		"lines": ["Developer", "glossary"],
+		"mode": "built-in image_gen artwork with separately typeset title",
+		"prompt": "A closed graphite reference book with glowing mint index tabs on a dark navy backdrop, with room for the title on the left."
+	},
+	{
+		"file": "src/assets/seo/roadmap.jpg",
+		"route": "/roadmap",
+		"precomposed": true,
+		"lines": ["Learning", "roadmap"],
+		"mode": "built-in image_gen artwork with separately typeset title",
+		"prompt": "A graphite board with a serpentine mint route through twelve glowing stops, with room for the title on the left."
+	},
+	{
+		"file": "src/assets/seo/support.jpg",
+		"route": "/support",
+		"precomposed": true,
+		"lines": ["Support"],
+		"mode": "built-in image_gen artwork with separately typeset title",
+		"prompt": "A floating dark terminal with a mint speech bubble, with room for the title on the left."
 	}
 ]

@@ -10,7 +10,8 @@ $art = [System.Drawing.Image]::FromFile((Join-Path $brand 'architecture-source.p
 $generation = Get-Content -Raw (Join-Path $brand 'generation-prompts.json') | ConvertFrom-Json
 $seoArtPath = if ($generation.seoArtworkSource) { Join-Path $root $generation.seoArtworkSource } else { Join-Path $brand 'architecture-source.png' }
 $seoArt = [System.Drawing.Image]::FromFile($seoArtPath)
-$entries = Get-Content -Raw (Join-Path $PSScriptRoot 'image-prompts.json') | ConvertFrom-Json
+$entries = (Get-Content -Raw (Join-Path $PSScriptRoot 'image-prompts.json') | ConvertFrom-Json) |
+    Where-Object { -not $_.precomposed }
 
 function New-Canvas([int]$width, [int]$height) {
     $bitmap = New-Object System.Drawing.Bitmap($width, $height)

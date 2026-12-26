@@ -1098,5 +1098,18 @@
 	"Notes about this system": "Нотатки про систему",
 	"People you share the system with read this. Share again after you change it.": "Це прочитають ті, з ким ви поділитеся системою. Поділіться ще раз після змін.",
 	"What is this system, and what should the reader notice?": "Що це за система і на що звернути увагу читачеві?",
-	"Show the notes about the template to people I share with": "Показувати нотатки про шаблон тим, з ким я ділюся"
+	"Show the notes about the template to people I share with": "Показувати нотатки про шаблон тим, з ким я ділюся",
+	"Roadmap": "Карта",
+	"Learning roadmap": "Дорожня карта навчання",
+	"Every lesson in order, module by module. Read a lesson, practice it, and finish each module with a challenge.": "Усі уроки по порядку, модуль за модулем. Прочитайте урок, попрактикуйтеся і завершіть кожен модуль завданням.",
+	"Course progress": "Прогрес курсу",
+	"{done} of {total} lessons": "{done} з {total} уроків",
+	"Previous module": "Попередній модуль",
+	"Next module": "Наступний модуль",
+	"Module {n} of {total}": "Модуль {n} з {total}",
+	"Lesson {n}": "Урок {n}",
+	"Start here": "Почніть тут",
+	"Checkpoint": "Контрольна точка",
+	"Module progress": "Прогрес модуля",
+	"Start lesson {n}: {title}": "Почати урок {n}: {title}"
 }
