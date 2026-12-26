@@ -1,29 +1,33 @@
-import { isPlatformBrowser } from '@angular/common';
-import { effect, inject, PLATFORM_ID, Service, signal, untracked } from '@angular/core';
-import type { User } from 'firebase/auth';
-import { UserDataService } from '../account/user-data.service';
-import { AuthService } from '../auth/auth.service';
-import { mergeSystems, SystemItem, SystemLink, SystemNode, SystemPoint, SYSTEMS_REMOVED_KEY, SYSTEMS_STORAGE_KEY } from './systems.model';
+import { inject, Service } from '@angular/core';
+import { SyncedStore } from '../account/synced-store';
+import { SharedSystemsService } from './shared-systems.service';
+import { mergeSystems, SystemItem, SystemLink, SystemNode, SystemPoint, SYSTEMS_STORAGE_KEY } from './systems.model';
 import { SystemMutations, SystemTemplate } from './systems.templates';
 
 /** The user's systems. Kept in this browser and, for the current user, in Firestore, like the practice results. */
 @Service()
 export class SystemsService {
-	private readonly _isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
-	private readonly _auth = inject(AuthService);
-	private readonly _data = inject(UserDataService);
-	private _current: { uid: string; guest: boolean } | null = null;
-	private _timer: ReturnType<typeof setTimeout> | undefined;
+	private readonly _shared = inject(SharedSystemsService);
+	/** A change is the system as it is now, or null when it was removed. */
+	private readonly _store = new SyncedStore<SystemItem[], SystemItem | null>({
+		key: SYSTEMS_STORAGE_KEY,
+		doc: 'systems',
+		field: 'items',
+		empty: [],
+		apply: (items, changes) =>
+			mergeSystems(
+				items.filter((item) => changes[item.id] !== null),
+				Object.values(changes).filter((item) => !!item),
+			),
+		changesOf: (items) => Object.fromEntries(items.map((item) => [item.id, item])),
+		// a drag does not save on every step
+		delay: 600,
+	});
 
-	readonly items = signal<SystemItem[]>(this._load(SYSTEMS_STORAGE_KEY));
-	/** Ids of systems removed here that the saved copy may still have. */
-	private _removed = this._load<string>(SYSTEMS_REMOVED_KEY);
+	readonly items = this._store.value;
 
 	constructor() {
-		effect(() => {
-			const user = this._auth.user();
-			if (user) untracked(() => void this._adopt(user));
-		});
+		this._store.load();
 	}
 
 	get(id: string): SystemItem | undefined {
@@ -54,7 +58,7 @@ export class SystemsService {
 			createdAt: now,
 			updatedAt: now,
 		};
-		this._set([item, ...this.items()]);
+		this._store.change({ [item.id]: item });
 		return item;
 	}
 
@@ -77,9 +81,11 @@ export class SystemsService {
 		this._update(id, (item) => ({ ...item, name: name.trim() || item.name }));
 	}
 
+	/** Removes the system, and its read-only copy if it was shared. */
 	remove(id: string) {
-		this._setRemoved([...this._removed, id]);
-		this._set(this.items().filter((item) => item.id !== id));
+		const shareId = this.get(id)?.shareId;
+		this._store.change({ [id]: null });
+		if (shareId) void this._shared.remove(shareId).catch((error) => console.error('Could not remove the shared copy.', error));
 	}
 
 	addNode(id: string, slug: string, position: SystemPoint): SystemNode {
@@ -118,69 +124,9 @@ export class SystemsService {
 	}
 
 	private _update(id: string, change: (item: SystemItem) => SystemItem) {
-		this._set(this.items().map((item) => (item.id === id ? { ...change(item), updatedAt: Date.now() } : item)));
-	}
-
-	/** Saves here at once and to Firestore a moment later, so a drag does not write on every step. */
-	private _set(items: SystemItem[]) {
-		this._setLocal(items);
-		if (!this._current) return;
-		clearTimeout(this._timer);
-		const { uid } = this._current;
-		this._timer = setTimeout(() => void this._sync(uid), 600);
-	}
-
-	/** A user arrived; as with the practice results, only a guest's systems move on to the next account. */
-	private async _adopt(user: User) {
-		const previous = this._current;
-		this._current = { uid: user.uid, guest: user.isAnonymous };
-		if (previous?.uid === user.uid) return;
-		clearTimeout(this._timer);
-		if (previous && (user.isAnonymous || !previous.guest)) {
-			this._setLocal([]);
-			this._setRemoved([]);
-		}
-		await this._sync(user.uid);
-	}
-
-	/** Merges the systems here with the saved ones, both ways. */
-	private async _sync(uid: string) {
-		const removed = this._removed;
-		const saved = await this._data.mergeSystems(uid, this.items(), removed);
-		// the user can change, and systems can be edited or removed, while this runs
-		if (!saved || this._current?.uid !== uid) return;
-		this._setLocal(mergeSystems(this.items(), saved).filter((item) => !this._removed.includes(item.id)));
-		this._setRemoved(this._removed.filter((id) => !removed.includes(id)));
-	}
-
-	private _setRemoved(ids: string[]) {
-		this._removed = ids;
-		if (!this._isBrowser) return;
-		try {
-			localStorage.setItem(SYSTEMS_REMOVED_KEY, JSON.stringify(ids));
-		} catch {
-			// storage full or blocked: remembered for this visit only
-		}
-	}
-
-	private _setLocal(items: SystemItem[]) {
-		this.items.set(items);
-		if (!this._isBrowser) return;
-		try {
-			localStorage.setItem(SYSTEMS_STORAGE_KEY, JSON.stringify(items));
-		} catch {
-			// storage full or blocked: the systems last for this visit only
-		}
-	}
-
-	private _load<T = SystemItem>(key: string): T[] {
-		if (!this._isBrowser) return [];
-		try {
-			const raw = localStorage.getItem(key);
-			return raw ? (JSON.parse(raw) as T[]) : [];
-		} catch {
-			return [];
-		}
+		const item = this.get(id);
+		// always later than before, also when another device with a clock ahead of this one saved it
+		if (item) this._store.change({ [id]: { ...change(item), updatedAt: Math.max(Date.now(), item.updatedAt + 1) } });
 	}
 }
 

@@ -23,27 +23,27 @@ service cloud.firestore {
 		}
 
 		// users/{uid}/progress/practice: the best result per lesson, { slug: { quiz, written } }.
-		// Mirrors src/app/feature/account/user-data.service.ts. At most 120 lessons.
+		// Mirrors src/app/feature/account/user-data.service.ts. At most 300 lessons.
 		function validPractice(data) {
 			return data.keys().hasOnly(['scores', 'updatedAt'])
 				&& data.scores is map
-				&& data.scores.size() <= 120
+				&& data.scores.size() <= 300
 				&& data.updatedAt is timestamp;
 		}
 
-		// users/{uid}/progress/systems: the systems built out of lessons. At most 50 systems.
+		// users/{uid}/progress/systems: the systems built out of lessons. At most 200 systems.
 		function validSystems(data) {
 			return data.keys().hasOnly(['items', 'updatedAt'])
 				&& data.items is list
-				&& data.items.size() <= 50
+				&& data.items.size() <= 200
 				&& data.updatedAt is timestamp;
 		}
 
-		// users/{uid}/progress/reading: the slugs of the lessons marked as read. At most 120.
+		// users/{uid}/progress/reading: the slugs of the lessons marked as read. At most 300.
 		function validReading(data) {
 			return data.keys().hasOnly(['read', 'updatedAt'])
 				&& data.read is list
-				&& data.read.size() <= 120
+				&& data.read.size() <= 300
 				&& data.updatedAt is timestamp;
 		}
 

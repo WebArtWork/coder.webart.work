@@ -66,8 +66,6 @@ export interface SystemItem {
 
 /** Where the systems are kept in this browser. */
 export const SYSTEMS_STORAGE_KEY = 'coder_systems';
-/** Ids of removed systems, until the saved copy has lost them too. */
-export const SYSTEMS_REMOVED_KEY = 'coder_systems_removed';
 
 /** The newer copy of each system, so merging two accounts never loses one. */
 export function mergeSystems(a: SystemItem[], b: SystemItem[]): SystemItem[] {
@@ -77,8 +75,4 @@ export function mergeSystems(a: SystemItem[], b: SystemItem[]): SystemItem[] {
 		if (!current || item.updatedAt > current.updatedAt) merged.set(item.id, item);
 	}
 	return [...merged.values()].sort((x, y) => y.updatedAt - x.updatedAt);
-}
-
-export function sameSystems(a: SystemItem[], b: SystemItem[]): boolean {
-	return a.length === b.length && a.every((item) => b.find((other) => other.id === item.id)?.updatedAt === item.updatedAt);
 }

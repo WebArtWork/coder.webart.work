@@ -4,7 +4,7 @@ import { AccountService } from '../account/account.service';
 import { FirebaseService } from '../firebase/firebase.service';
 import { PRACTICE_STORAGE_KEY } from '../practice/practice-score';
 import { READING_STORAGE_KEY } from '../reading/reading.model';
-import { SYSTEMS_REMOVED_KEY, SYSTEMS_STORAGE_KEY } from '../systems/systems.model';
+import { SYSTEMS_STORAGE_KEY } from '../systems/systems.model';
 
 type SignInProvider = 'google' | 'apple';
 
@@ -40,6 +40,9 @@ export class AuthService {
 
 	/** Apple's sheet exists on iOS only, and its web popup can't return to the Android app. */
 	readonly hasApple = nativePlatform() !== 'android';
+
+	/** The progress kept in this browser; each store adds itself. */
+	readonly stores = new Set<{ flush(): Promise<void>; forget(uid: string): void }>();
 
 	private _ready: Promise<void> | null = null;
 
@@ -94,6 +97,7 @@ export class AuthService {
 		const auth = await this._firebase.auth();
 		if (auth) {
 			const { signOut } = await import('firebase/auth');
+			await Promise.all([...this.stores].map((store) => store.flush()));
 			await signOut(auth);
 		}
 		await this._signOutNatively();
@@ -131,14 +135,16 @@ export class AuthService {
 				await reauthenticateWithPopup(user, new GoogleAuthProvider());
 			}
 		}
+		// nothing may be on its way to the server when its data is deleted
+		await Promise.all([...this.stores].map((store) => store.flush()));
 		await this._account.deleteData(user.uid);
+		for (const store of this.stores) store.forget(user.uid);
 		if (appleToken) await revokeAccessToken(auth, appleToken).catch((error) => console.error(error));
 		await deleteUser(user);
 		await this._signOutNatively();
-		localStorage.removeItem(PRACTICE_STORAGE_KEY);
-		localStorage.removeItem(SYSTEMS_STORAGE_KEY);
-		localStorage.removeItem(SYSTEMS_REMOVED_KEY);
-		localStorage.removeItem(READING_STORAGE_KEY);
+		for (const key of [PRACTICE_STORAGE_KEY, PRACTICE_STORAGE_KEY + '_sync', `${PRACTICE_STORAGE_KEY}_left_${user.uid}`]) localStorage.removeItem(key);
+		for (const key of [SYSTEMS_STORAGE_KEY, SYSTEMS_STORAGE_KEY + '_sync', `${SYSTEMS_STORAGE_KEY}_left_${user.uid}`]) localStorage.removeItem(key);
+		for (const key of [READING_STORAGE_KEY, READING_STORAGE_KEY + '_sync', `${READING_STORAGE_KEY}_left_${user.uid}`]) localStorage.removeItem(key);
 	}
 
 	/** Links a guest to the account from the flow, or signs in; merges the guest's data when that account already exists. */
