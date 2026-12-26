@@ -50,6 +50,8 @@ export class SyncedStore<T, V> {
 	private _adopted: string | null = null;
 	private _loaded = false;
 	private _timer: ReturnType<typeof setTimeout> | undefined;
+	/** While the account is being deleted nothing may be saved. */
+	private _closed = false;
 	/** One save after another. */
 	private _queue = Promise.resolve();
 
@@ -93,14 +95,30 @@ export class SyncedStore<T, V> {
 		await Promise.race([this._sync(), new Promise<void>((resolve) => setTimeout(resolve, FLUSH_LIMIT_MS))]);
 	}
 
+	/** Before the account is deleted: waits for the save that is running, however long it takes, and starts no other. */
+	async close(): Promise<void> {
+		clearTimeout(this._timer);
+		this._closed = true;
+		await this._queue;
+	}
+
+	/** Saves again, when the account could not be deleted. */
+	open() {
+		this._closed = false;
+		const user = this._auth.user();
+		if (user) this._adopt(user);
+		void this._sync();
+	}
+
 	/** Removes everything of a deleted user from this browser. */
 	forget(uid: string) {
 		clearTimeout(this._timer);
 		this._holder = null;
 		this._adopted = null;
+		this._closed = false;
 		this._changes = {};
 		this._value.set(this._options.empty);
-		for (const key of [this._options.key, this._holderKey(), this._leftKey(uid)]) localStorage.removeItem(key);
+		for (const key of [this._options.key, this._holderKey(), this._leftKey(uid)]) this._remove(key);
 	}
 
 	private _adopt(user: User) {
@@ -140,7 +158,7 @@ export class SyncedStore<T, V> {
 	/** Adds the changes to the saved value and takes over everything that is saved. */
 	private async _send(): Promise<void> {
 		const uid = this._holder?.uid;
-		if (!uid || this._adopted !== uid) return;
+		if (this._closed || !uid || this._adopted !== uid) return;
 		const { doc: id, field, empty, apply } = this._options;
 		const sent = this._changes;
 		let merged: T | undefined;
