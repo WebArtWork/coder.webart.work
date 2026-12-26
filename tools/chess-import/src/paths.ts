@@ -34,7 +34,7 @@ export function findEngine(explicit: string): string {
 		process.env['STOCKFISH_PATH'],
 		fromRoot('../../stockfish/stockfish-windows-x86-64-universal.exe'),
 		fromRoot('../../stockfish/stockfish'),
-		fromRoot('node_modules/stockfish/bin/stockfish-18-single.js'),
+		fromRoot('node_modules/stockfish/bin/stockfish-19-single.js'),
 	];
 	const found = candidates.find((file) => file && existsSync(file));
 	if (!found) throw new Error('No Stockfish found: pass --engine <path> or set STOCKFISH_PATH');
