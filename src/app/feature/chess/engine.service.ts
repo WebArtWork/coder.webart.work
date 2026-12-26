@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import { AnalysisSettings, PVLine, TopMove } from './chess.interface';
 import { isBlackToMove, mateScore, uciToSans } from './chess.util';
 
-const ENGINE_URL = '/stockfish/stockfish-18-lite-single.js';
+const ENGINE_URL = '/stockfish/stockfish-19-lite-single.js';
 
 interface Job {
 	commands: string[];

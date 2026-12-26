@@ -18,8 +18,10 @@ const expectedRoutes = new Set([
 	'/theories',
 	'/practices',
 	'/glossary',
+	'/roadmap',
 	'/privacy',
 	'/licenses',
+	'/support',
 	...theoryRoutes,
 	...practiceRoutes,
 ]);
@@ -59,7 +61,7 @@ for (const route of expectedRoutes) {
 		assert.equal(url.origin, new URL(company.siteUrl).origin, `${route}: image must be local`);
 		const file = `src/assets${url.pathname}`;
 		// the lessons and exercises share the cover of their hub page; every other route has its own
-		if (!theoryRoutes.has(route) && !practiceRoutes.has(route) && route !== '/glossary') {
+		if (!theoryRoutes.has(route) && !practiceRoutes.has(route)) {
 			assert.ok(
 				!imageRoutes.has(file),
 				`${route}: shares its cover with ${imageRoutes.get(file)}`,

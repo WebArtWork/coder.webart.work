@@ -37,15 +37,17 @@
 			{{ (pending() ? 'Signing in…' : 'Continue with Google') | t }}
 		</button>
 
-		<button
-			class="ds-btn ds-btn-outline ds-btn-lg w-full"
-			type="button"
-			[disabled]="pending()"
-			[attr.aria-busy]="pending()"
-			(click)="signIn('apple')"
-		>
-			{{ (pending() ? 'Signing in…' : 'Continue with Apple') | t }}
-		</button>
+		@if (hasApple) {
+			<button
+				class="ds-btn ds-btn-outline ds-btn-lg w-full"
+				type="button"
+				[disabled]="pending()"
+				[attr.aria-busy]="pending()"
+				(click)="signIn('apple')"
+			>
+				{{ (pending() ? 'Signing in…' : 'Continue with Apple') | t }}
+			</button>
+		}
 
 		@if (error(); as message) {
 			<p class="rounded-xl border border-danger p-4 text-sm" role="alert">{{ message | t }}</p>

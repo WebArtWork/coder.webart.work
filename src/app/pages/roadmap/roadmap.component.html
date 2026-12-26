@@ -1,0 +1,237 @@
+<section class="pb-10 pt-10 max-md:pt-4" aria-labelledby="roadmap-title">
+	<h1 id="roadmap-title" class="max-md:sr-only text-2xl font-semibold tracking-tight">
+		{{ 'Learning roadmap' | t }}
+	</h1>
+	<p class="mt-2 max-w-2xl text-fg/80 max-md:mt-0">
+		{{
+			'Every lesson in order, module by module. Read a lesson, practice it, and finish each module with a challenge.'
+				| t
+		}}
+	</p>
+
+	<!-- the whole course -->
+	<div class="mt-6 max-w-md rounded-xl border border-line bg-card px-4 py-3">
+		<div class="flex items-baseline justify-between gap-3 text-sm">
+			<span class="font-semibold">{{ 'Course progress' | t }}</span>
+			<span class="tabular-nums text-mute">{{
+				'{done} of {total} lessons' | t: { done: courseDone, total: totalLessons }
+			}}</span>
+		</div>
+		<div
+			class="mt-2 h-2 overflow-hidden rounded-full bg-soft"
+			role="progressbar"
+			aria-valuemin="0"
+			aria-valuemax="100"
+			[attr.aria-valuenow]="0"
+			[attr.aria-label]="'Course progress' | t"
+		>
+			<div class="h-full rounded-full bg-brand" style="width: 0%"></div>
+		</div>
+	</div>
+
+	<!-- the module on the trail -->
+	<div class="mx-auto mt-8 max-w-md">
+		<div class="flex items-center gap-3">
+			<button
+				type="button"
+				class="flex size-11 shrink-0 items-center justify-center rounded-full border border-line disabled:opacity-40"
+				[disabled]="index() === 0"
+				[attr.aria-label]="'Previous module' | t"
+				(click)="go(-1)"
+			>
+				<app-icon name="prev" />
+			</button>
+			<div class="min-w-0 flex-1 text-center">
+				<p class="text-xs font-medium uppercase tracking-wide text-brand">
+					{{ 'Module {n} of {total}' | t: { n: stage().number, total: stages.length } }}
+				</p>
+				<h2 class="m-0! text-lg font-semibold leading-snug" aria-live="polite">
+					{{ pick(stage().module.title, language()) }}
+				</h2>
+			</div>
+			<button
+				type="button"
+				class="flex size-11 shrink-0 items-center justify-center rounded-full border border-line disabled:opacity-40"
+				[disabled]="index() === stages.length - 1"
+				[attr.aria-label]="'Next module' | t"
+				(click)="go(1)"
+			>
+				<app-icon name="next" />
+			</button>
+		</div>
+		<p class="mt-3 text-center text-sm leading-relaxed text-fg/80">
+			{{ pick(stage().module.summary, language()) }}
+		</p>
+
+		<nav
+			class="mt-4 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]"
+			[attr.aria-label]="'Modules' | t"
+		>
+			@for (item of stages; track item.module.slug; let i = $index) {
+				<button
+					type="button"
+					class="flex size-9 shrink-0 items-center justify-center rounded-lg border text-sm tabular-nums"
+					[class]="
+						i === index()
+							? 'border-brand bg-brand font-semibold text-brand-fg'
+							: 'border-line text-mute hover:border-brand hover:text-brand'
+					"
+					[attr.aria-current]="i === index() ? 'step' : null"
+					[attr.aria-label]="pick(item.module.title, language())"
+					[title]="pick(item.module.title, language())"
+					(click)="index.set(i)"
+				>
+					{{ item.number }}
+				</button>
+			}
+		</nav>
+
+		<!-- the trail: each lesson a stop, the checkpoint challenge at the end -->
+		<ol class="relative mt-6" [style.height.rem]="steps().length * 6">
+			<svg
+				class="absolute inset-0 size-full"
+				[attr.viewBox]="'0 0 100 ' + height()"
+				preserveAspectRatio="none"
+				aria-hidden="true"
+			>
+				<path
+					[attr.d]="trail()"
+					fill="none"
+					stroke="var(--color-soft)"
+					stroke-width="14"
+					stroke-linecap="round"
+					vector-effect="non-scaling-stroke"
+				/>
+				<path
+					[attr.d]="trail()"
+					fill="none"
+					stroke="var(--color-line)"
+					stroke-width="2"
+					stroke-dasharray="6 8"
+					stroke-linecap="round"
+					vector-effect="non-scaling-stroke"
+				/>
+			</svg>
+
+			@for (step of steps(); track $index; let i = $index) {
+				<li class="absolute inset-x-0 h-24" [style.top.rem]="i * 6">
+					@switch (step.kind) {
+						@case ('lesson') {
+							<a
+								class="absolute top-1/2 flex size-14 [translate:-50%_-50%] items-center justify-center rounded-2xl border-2 font-mono text-lg font-semibold no-underline shadow-sm transition-[scale] hover:[scale:1.05]"
+								[class]="
+									step.order === 1
+										? 'border-brand bg-brand text-brand-fg! [box-shadow:0_0_0_5px_color-mix(in_oklab,var(--color-brand)_25%,transparent)]'
+										: 'border-line bg-card text-fg! hover:border-brand'
+								"
+								[style.left.%]="step.x"
+								[routerLink]="['/theories', step.lesson.slug]"
+								[attr.aria-label]="
+									('Lesson {n}' | t: { n: step.lesson.number }) +
+									': ' +
+									pick(step.lesson.title, language())
+								"
+							>
+								{{ step.order }}
+							</a>
+							<div
+								class="absolute top-1/2 max-w-52 [translate:0_-50%]"
+								[class.text-right]="step.labelLeft"
+								[style.left]="
+									step.labelLeft ? '0' : 'calc(' + step.x + '% + 2.5rem)'
+								"
+								[style.right]="
+									step.labelLeft ? 'calc(' + (100 - step.x) + '% + 2.5rem)' : '0'
+								"
+								[class.ml-auto]="step.labelLeft"
+							>
+								@if (step.order === 1) {
+									<span
+										class="mb-1 inline-block rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand"
+										>{{ 'Start here' | t }}</span
+									>
+								}
+								<a
+									class="line-clamp-2 text-sm font-semibold leading-snug text-fg! no-underline hover:text-brand!"
+									[routerLink]="['/theories', step.lesson.slug]"
+									tabindex="-1"
+									>{{ pick(step.lesson.title, language()) }}</a
+								>
+								<span class="mt-0.5 block text-xs text-mute">
+									{{ '{n} min' | t: { n: step.lesson.minutes } }} ·
+									<a
+										class="text-mute! hover:text-brand!"
+										[routerLink]="['/practices', step.lesson.slug]"
+										>{{ 'Practice' | t }}</a
+									>
+								</span>
+							</div>
+						}
+						@case ('checkpoint') {
+							<a
+								class="absolute top-1/2 flex size-[4.5rem] [translate:-50%_-50%] items-center justify-center rounded-full border-2 border-dashed border-brand bg-card text-brand! no-underline shadow-sm transition-[scale] hover:[scale:1.05] [&_app-icon]:size-8"
+								[style.left.%]="step.x"
+								[routerLink]="['/practices/challenge', step.checkpoint.slug]"
+								[attr.aria-label]="
+									('Checkpoint' | t) +
+									': ' +
+									pick(step.checkpoint.title, language())
+								"
+							>
+								<app-icon name="trophy" />
+							</a>
+							<div
+								class="absolute top-1/2 max-w-52 [translate:0_-50%]"
+								[style.left]="'calc(' + step.x + '% + 3rem)'"
+								style="right: 0"
+							>
+								<span
+									class="text-xs font-semibold uppercase tracking-wide text-brand"
+									>{{ 'Checkpoint' | t }}</span
+								>
+								<a
+									class="line-clamp-2 text-sm font-semibold leading-snug text-fg! no-underline hover:text-brand!"
+									[routerLink]="['/practices/challenge', step.checkpoint.slug]"
+									tabindex="-1"
+									>{{ pick(step.checkpoint.title, language()) }}</a
+								>
+								<span class="mt-0.5 block text-xs text-mute">{{
+									'{n} min' | t: { n: step.checkpoint.minutes }
+								}}</span>
+							</div>
+						}
+					}
+				</li>
+			}
+		</ol>
+	</div>
+
+	<!-- the next step stays in reach while the trail scrolls -->
+	<div
+		class="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.75rem)] z-20 mx-auto mt-6 max-w-md rounded-2xl border border-line bg-card/95 p-3 shadow-lg backdrop-blur md:bottom-4"
+	>
+		<div class="flex items-baseline justify-between gap-3 px-1 text-xs">
+			<span class="font-medium">{{ 'Module progress' | t }}</span>
+			<span class="tabular-nums text-mute">{{
+				'{done} of {total} lessons' | t: { done: moduleDone, total: stage().lessons.length }
+			}}</span>
+		</div>
+		<div
+			class="mt-1.5 h-2 overflow-hidden rounded-full bg-soft"
+			role="progressbar"
+			aria-valuemin="0"
+			aria-valuemax="100"
+			[attr.aria-valuenow]="0"
+			[attr.aria-label]="'Module progress' | t"
+		>
+			<div class="h-full rounded-full bg-brand" style="width: 0%"></div>
+		</div>
+		<a
+			class="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-brand px-4 text-center font-semibold text-brand-fg! no-underline hover:opacity-90"
+			[routerLink]="['/theories', next().slug]"
+			>{{
+				'Start lesson {n}: {title}' | t: { n: 1, title: pick(next().title, language()) }
+			}}</a
+		>
+	</div>
+</section>

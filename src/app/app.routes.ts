@@ -70,6 +70,11 @@ export const routes: Routes = [
 		}),
 	),
 	{
+		path: 'roadmap',
+		loadComponent: () => import('./pages/roadmap/roadmap.component').then((m) => m.RoadmapComponent),
+		data: page('/roadmap', 'roadmap'),
+	},
+	{
 		path: 'glossary',
 		loadComponent: () => import('./pages/glossary/glossary.component').then((m) => m.GlossaryComponent),
 		data: page('/glossary', 'glossary'),

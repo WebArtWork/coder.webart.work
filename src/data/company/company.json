@@ -1537,10 +1537,20 @@
 			"description": "Software licensing and credits for the Coder architecture learning platform.",
 			"image": "/seo/licenses.jpg"
 		},
+		"/roadmap": {
+			"title": "Learning roadmap: 120 lessons in 12 modules",
+			"description": "Follow the Coder course in order: 12 modules of 10 lessons each, from programming principles to AI-driven engineering, each with practice and a closing system design challenge.",
+			"image": "/seo/roadmap.jpg"
+		},
 		"/glossary": {
 			"title": "Developer glossary: 354 terms",
 			"description": "354 software development terms in 15 categories, explained in everyday language in English and Ukrainian: code, web, data, Git, architecture, testing, security, cloud and AI-assisted development.",
-			"image": "/seo/theory.jpg"
+			"image": "/seo/glossary.jpg"
+		},
+		"/support": {
+			"title": "Support",
+			"description": "Contact Coder for help with lessons and exercises, or report a problem with the app.",
+			"image": "/seo/support.jpg"
 		}
 	},
 	"logo": "/logo.png"

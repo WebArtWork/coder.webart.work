@@ -5,8 +5,7 @@ import { PreferencesComponent } from '../../components/preferences/preferences.c
 import { AuthService } from '../../feature/auth/auth.service';
 import { TPipe } from '../../feature/i18n/t.pipe';
 
-/** `1001` is the Apple sheet closed by the user (ASAuthorizationError.canceled). */
-const SILENT_ERROR_CODES = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', '1001']);
+const SILENT_ERROR_CODES = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request']);
 
 @Component({
 	imports: [NgOptimizedImage, PreferencesComponent, TPipe],
@@ -16,6 +15,7 @@ export class SignInComponent {
 	private readonly _auth = inject(AuthService);
 	private readonly _router = inject(Router);
 
+	protected readonly hasApple = this._auth.hasApple;
 	protected readonly pending = signal(false);
 	protected readonly error = signal<string | null>(null);
 

@@ -76,7 +76,3 @@ export function mergeSystems(a: SystemItem[], b: SystemItem[]): SystemItem[] {
 	}
 	return [...merged.values()].sort((x, y) => y.updatedAt - x.updatedAt);
 }
-
-export function sameSystems(a: SystemItem[], b: SystemItem[]): boolean {
-	return a.length === b.length && a.every((item) => b.find((other) => other.id === item.id)?.updatedAt === item.updatedAt);
-}

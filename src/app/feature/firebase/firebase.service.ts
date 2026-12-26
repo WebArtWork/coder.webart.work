@@ -20,8 +20,14 @@ export class FirebaseService {
 	async auth(): Promise<Auth | null> {
 		if (!this._isBrowser) return null;
 		this._auth ??= (async () => {
-			const { getAuth } = await import('firebase/auth');
-			return getAuth(await this._getApp());
+			const app = await this._getApp();
+			const { browserLocalPersistence, getAuth, indexedDBLocalPersistence, initializeAuth } = await import('firebase/auth');
+			// The iOS app signs in with the native sheets, never a popup. getAuth() also loads the popup iframe,
+			// which can stall inside the iOS web view and leave the session check waiting forever.
+			const platform = (globalThis as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.();
+			return platform === 'ios'
+				? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+				: getAuth(app);
 		})();
 		return this._auth;
 	}
@@ -30,8 +36,9 @@ export class FirebaseService {
 	async firestore(): Promise<Firestore | null> {
 		if (!this._isBrowser) return null;
 		this._firestore ??= (async () => {
-			const { getFirestore } = await import('firebase/firestore');
-			return getFirestore(await this._getApp());
+			const { initializeFirestore } = await import('firebase/firestore');
+			// optional fields of a system can be undefined, which Firestore refuses unless told to skip them
+			return initializeFirestore(await this._getApp(), { ignoreUndefinedProperties: true });
 		})();
 		return this._firestore;
 	}

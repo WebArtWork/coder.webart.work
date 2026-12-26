@@ -16,7 +16,7 @@ a diverse set of new games.
   1. `--engine <path>`
   2. the `STOCKFISH_PATH` environment variable
   3. `../../stockfish/stockfish-windows-x86-64-universal.exe` relative to the project
-  4. `node_modules/stockfish/bin/stockfish-18-single.js` (the npm WASM build, slow)
+  4. `node_modules/stockfish/bin/stockfish-19-single.js` (the npm WASM build, slow)
 - **Archives.** Lichess monthly files (`lichess_db_*.pgn.zst`, from <https://database.lichess.org/>)
   in the project root or the folder above it. Add a new month whenever you like; see
   [Archives and history](#archives-and-history). A specific file, including a plain `.pgn`, can be

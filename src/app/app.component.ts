@@ -23,6 +23,7 @@ const PAGE_NAMES: Record<string, string> = {
 	glossary: 'Glossary',
 	theories: 'Learn',
 	theory: 'Learn',
+	roadmap: 'Roadmap',
 	practices: 'Practice',
 	practice: 'Practice',
 	systems: 'Systems',
@@ -75,7 +76,7 @@ const PAGE_NAMES: Record<string, string> = {
 						>
 					</div>
 					<nav class="hidden gap-5 text-sm md:flex" aria-label="Main navigation">
-						@for (link of links; track link.path) {
+						@for (link of desktopLinks; track link.path) {
 							<a
 								class="inline-flex min-h-11 min-w-11 items-center"
 								[routerLink]="link.path"
@@ -201,7 +202,7 @@ const PAGE_NAMES: Record<string, string> = {
 				class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] md:hidden"
 				aria-label="Main navigation"
 			>
-				<ul class="mx-auto grid max-w-md grid-cols-4">
+				<ul class="mx-auto grid max-w-md grid-cols-5">
 					@for (link of links; track link.path) {
 						<li>
 							<a
@@ -229,12 +230,20 @@ export class App {
 	protected readonly sharing = inject(ShareService);
 	protected readonly coder = inject(CoderRatingService);
 
-	protected readonly links: { path: string; label: string; icon: IconName }[] = [
+	/** The bottom bar of the phone; `phoneOnly` links stay out of the top bar. */
+	protected readonly links: {
+		path: string;
+		label: string;
+		icon: IconName;
+		phoneOnly?: boolean;
+	}[] = [
 		{ path: '/glossary', label: 'Glossary', icon: 'glossary' },
 		{ path: '/theories', label: 'Learn', icon: 'study' },
+		{ path: '/roadmap', label: 'Roadmap', icon: 'roadmap', phoneOnly: true },
 		{ path: '/practices', label: 'Practice', icon: 'play' },
 		{ path: '/systems', label: 'Systems', icon: 'systems' },
 	];
+	protected readonly desktopLinks = this.links.filter((link) => !link.phoneOnly);
 
 	/** The name of the current page, for the top bar of the phone. */
 	protected readonly pageName = toSignal(

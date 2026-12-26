@@ -19,11 +19,3 @@ export function mergeScores(a: PracticeScores, b: PracticeScores): PracticeScore
 	}
 	return merged;
 }
-
-export function sameScores(a: PracticeScores, b: PracticeScores): boolean {
-	const keys = Object.keys(a);
-	return (
-		keys.length === Object.keys(b).length &&
-		keys.every((slug) => b[slug] && a[slug].quiz === b[slug].quiz && a[slug].written === b[slug].written)
-	);
-}

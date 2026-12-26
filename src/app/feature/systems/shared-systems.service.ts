@@ -37,6 +37,14 @@ export class SharedSystemsService {
 		});
 	}
 
+	/** Deletes the read-only copy; its link stops working. */
+	async remove(shareId: string): Promise<void> {
+		const db = await this._firebase.firestore();
+		if (!db) return;
+		const { deleteDoc, doc } = await import('firebase/firestore');
+		await deleteDoc(doc(db, 'shared', shareId));
+	}
+
 	/** The shared system, or null when there is none under this id. */
 	async load(shareId: string): Promise<SharedSystem | null> {
 		const db = await this._firebase.firestore();

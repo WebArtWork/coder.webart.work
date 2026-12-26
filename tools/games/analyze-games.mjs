@@ -16,7 +16,7 @@ import { Engine, gamesFile, MATE_CP, parseArgs, rootDir, writeGames } from './li
 
 const args = parseArgs({
 	file: gamesFile,
-	engine: path.join(rootDir, 'node_modules/stockfish/bin/stockfish-18-lite-single.js'),
+	engine: path.join(rootDir, 'node_modules/stockfish/bin/stockfish-19-lite-single.js'),
 	workers: 2,
 	hash: 64,
 	depth: 18,
