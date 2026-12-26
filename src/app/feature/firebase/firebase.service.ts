@@ -20,8 +20,14 @@ export class FirebaseService {
 	async auth(): Promise<Auth | null> {
 		if (!this._isBrowser) return null;
 		this._auth ??= (async () => {
-			const { getAuth } = await import('firebase/auth');
-			return getAuth(await this._getApp());
+			const app = await this._getApp();
+			const { browserLocalPersistence, getAuth, indexedDBLocalPersistence, initializeAuth } = await import('firebase/auth');
+			// The iOS app signs in with the native sheets, never a popup. getAuth() also loads the popup iframe,
+			// which can stall inside the iOS web view and leave the session check waiting forever.
+			const platform = (globalThis as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.();
+			return platform === 'ios'
+				? initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] })
+				: getAuth(app);
 		})();
 		return this._auth;
 	}

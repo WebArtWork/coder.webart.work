@@ -7,10 +7,13 @@ import { PRACTICE_STORAGE_KEY } from '../practice/practice-score';
 import { READING_STORAGE_KEY } from '../reading/reading.model';
 import { SYSTEMS_STORAGE_KEY } from '../systems/systems.model';
 
-/** Bundle id of the native app; Sign in with Apple on the device is authorized for it. */
-const APP_ID = 'work.webart.coder';
-/** Where Apple returns after the web sign-in; the same Return URL is set in the Apple Services ID. */
-const APPLE_REDIRECT_URI = 'https://coder-50e2e.firebaseapp.com/__/auth/handler';
+type SignInProvider = 'google' | 'apple';
+
+/** The Firebase credential from a native sheet, and the one-time code Apple needs to revoke the grant when the account is deleted. */
+interface NativeSignIn {
+	credential: AuthCredential;
+	authorizationCode?: string;
+}
 
 /** What differs between the providers: how a guest links, how a user signs in, and where the credential is in an error. */
 interface SignInFlow {
@@ -37,6 +40,9 @@ export class AuthService {
 	/** A guest: signed in, but not with Google or Apple yet. */
 	readonly isGuest = computed(() => this.user()?.isAnonymous === true);
 
+	/** Apple's sheet exists on iOS only, and its web popup can't return to the Android app. */
+	readonly hasApple = nativePlatform() !== 'android';
+
 	private _ready: Promise<void> | null = null;
 
 	/** Resolves with the current user once Firebase has checked the saved session, or created a guest. */
@@ -56,39 +62,34 @@ export class AuthService {
 		if (!auth) throw new Error('Sign-in is only available in the browser.');
 
 		const { GoogleAuthProvider, linkWithPopup, signInWithPopup } = await import('firebase/auth');
+		const credentialFromError = (error: unknown) => GoogleAuthProvider.credentialFromError(error as never);
+		if (nativePlatform()) return this._signInNatively(auth, 'google', credentialFromError);
+
 		const provider = new GoogleAuthProvider();
 		return this._signIn(auth, {
 			link: async (guest) => (await linkWithPopup(guest, provider)).user,
 			signIn: async () => (await signInWithPopup(auth, provider)).user,
-			credentialFromError: (error) => GoogleAuthProvider.credentialFromError(error as never),
+			credentialFromError,
 		});
 	}
 
 	/**
-	 * Sign in with Apple. In the native app Apple's own sheet gives the credential; in the browser a popup does.
+	 * Sign in with Apple. In the iOS app Apple's own sheet gives the credential; in the browser a popup does.
 	 * It links and merges the same way as Google.
 	 */
 	async signInWithApple(): Promise<User> {
 		const auth = await this._firebase.auth();
 		if (!auth) throw new Error('Sign-in is only available in the browser.');
 
-		const { OAuthProvider, linkWithPopup, signInWithPopup, linkWithCredential, signInWithCredential } =
-			await import('firebase/auth');
-
-		if (isIosApp()) {
-			const credential = await this._nativeAppleCredential();
-			return this._signIn(auth, {
-				link: async (guest) => (await linkWithCredential(guest, credential)).user,
-				signIn: async () => (await signInWithCredential(auth, credential)).user,
-				credentialFromError: (error) => OAuthProvider.credentialFromError(error as never),
-			});
-		}
+		const { OAuthProvider, linkWithPopup, signInWithPopup } = await import('firebase/auth');
+		const credentialFromError = (error: unknown) => OAuthProvider.credentialFromError(error as never);
+		if (nativePlatform()) return this._signInNatively(auth, 'apple', credentialFromError);
 
 		const provider = webAppleProvider(OAuthProvider);
 		return this._signIn(auth, {
 			link: async (guest) => (await linkWithPopup(guest, provider)).user,
 			signIn: async () => (await signInWithPopup(auth, provider)).user,
-			credentialFromError: (error) => OAuthProvider.credentialFromError(error as never),
+			credentialFromError,
 		});
 	}
 
@@ -99,6 +100,7 @@ export class AuthService {
 			const { signOut } = await import('firebase/auth');
 			await signOut(auth);
 		}
+		await this._signOutNatively();
 	}
 
 	/**
@@ -111,17 +113,32 @@ export class AuthService {
 		const user = auth?.currentUser;
 		if (!user) throw new Error('Not signed in.');
 
-		const { deleteUser, GoogleAuthProvider, OAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup } =
-			await import('firebase/auth');
+		const {
+			deleteUser,
+			GoogleAuthProvider,
+			OAuthProvider,
+			reauthenticateWithCredential,
+			reauthenticateWithPopup,
+			revokeAccessToken,
+		} = await import('firebase/auth');
 		const hasApple = user.providerData.some((info) => info.providerId === 'apple.com');
-		if (hasApple) {
-			if (isIosApp()) await reauthenticateWithCredential(user, await this._nativeAppleCredential());
-			else await reauthenticateWithPopup(user, webAppleProvider(OAuthProvider));
-		} else if (!user.isAnonymous) {
-			await reauthenticateWithPopup(user, new GoogleAuthProvider());
+		let appleToken: string | undefined;
+		if (!user.isAnonymous) {
+			if (nativePlatform()) {
+				const { credential, authorizationCode } = await this._nativeSignIn(hasApple ? 'apple' : 'google');
+				await reauthenticateWithCredential(user, credential);
+				appleToken = authorizationCode;
+			} else if (hasApple) {
+				const result = await reauthenticateWithPopup(user, webAppleProvider(OAuthProvider));
+				appleToken = OAuthProvider.credentialFromResult(result)?.accessToken;
+			} else {
+				await reauthenticateWithPopup(user, new GoogleAuthProvider());
+			}
 		}
 		await this._account.deleteData(user.uid);
+		if (appleToken) await revokeAccessToken(auth, appleToken).catch((error) => console.error(error));
 		await deleteUser(user);
+		await this._signOutNatively();
 		localStorage.removeItem(PRACTICE_STORAGE_KEY);
 		localStorage.removeItem(SYSTEMS_STORAGE_KEY);
 		localStorage.removeItem(READING_STORAGE_KEY);
@@ -148,23 +165,56 @@ export class AuthService {
 		return user;
 	}
 
-	/** The Apple sheet in the native app, with a nonce so Firebase can check that the token is for this sign-in. */
-	private async _nativeAppleCredential(): Promise<AuthCredential> {
-		const { OAuthProvider } = await import('firebase/auth');
-		const { SignInWithApple } = await import('@capacitor-community/apple-sign-in');
+	/** The same sign-in with the credential from the device's own sheet: Google blocks its popup inside an app. */
+	private async _signInNatively(
+		auth: Auth,
+		provider: SignInProvider,
+		credentialFromError: SignInFlow['credentialFromError'],
+	): Promise<User> {
+		const [{ credential }, { linkWithCredential, signInWithCredential }] = await Promise.all([
+			this._nativeSignIn(provider),
+			import('firebase/auth'),
+		]);
+		return this._signIn(auth, {
+			link: async (guest) => (await linkWithCredential(guest, credential)).user,
+			signIn: async () => (await signInWithCredential(auth, credential)).user,
+			credentialFromError,
+		});
+	}
 
-		const rawNonce = randomNonce();
-		const { response } = await SignInWithApple.authorize({
-			clientId: APP_ID,
-			redirectURI: APPLE_REDIRECT_URI,
-			scopes: 'email name',
-			nonce: await sha256Hex(rawNonce),
-		});
-		return new OAuthProvider('apple.com').credential({
-			idToken: response.identityToken,
-			rawNonce,
-			accessToken: response.authorizationCode,
-		});
+	/**
+	 * The Google or Apple sheet of the device. The plugin only fetches the token (`skipNativeAuth`); the Firebase
+	 * JS SDK, which Firestore uses, signs in with it.
+	 */
+	private async _nativeSignIn(provider: SignInProvider): Promise<NativeSignIn> {
+		const [{ FirebaseAuthentication }, { GoogleAuthProvider, OAuthProvider }] = await Promise.all([
+			import('@capacitor-firebase/authentication'),
+			import('firebase/auth'),
+		]);
+		try {
+			if (provider === 'google') {
+				const { credential } = await FirebaseAuthentication.signInWithGoogle({ skipNativeAuth: true });
+				if (!credential?.idToken) throw new Error('Google did not return a token.');
+				return { credential: GoogleAuthProvider.credential(credential.idToken, credential.accessToken) };
+			}
+			const { credential } = await FirebaseAuthentication.signInWithApple({ skipNativeAuth: true });
+			if (!credential?.idToken) throw new Error('Apple did not return a token.');
+			return {
+				credential: new OAuthProvider('apple.com').credential({ idToken: credential.idToken, rawNonce: credential.nonce }),
+				authorizationCode: credential.authorizationCode,
+			};
+		} catch (error) {
+			// the plugin reports a closed sheet in words, not with a Firebase code
+			if (isCancelled(error)) throw Object.assign(new Error('Sign-in cancelled.'), { code: 'auth/popup-closed-by-user' });
+			throw error;
+		}
+	}
+
+	/** Clears the Google session of the device too, so the next sign-in offers the choice of account. */
+	private async _signOutNatively(): Promise<void> {
+		if (!nativePlatform()) return;
+		const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+		await FirebaseAuthentication.signOut().catch(() => undefined);
 	}
 
 	private async _restore(): Promise<void> {
@@ -214,21 +264,15 @@ function webAppleProvider(OAuthProvider: typeof import('firebase/auth').OAuthPro
 }
 
 /**
- * The Apple sheet plugin is iOS only; Android uses the browser popup, like Google. The Capacitor bridge sets
- * window.Capacitor inside the app; checked without loading @capacitor/core.
+ * The platform of the native app, or `null` in the browser. The Capacitor bridge sets window.Capacitor inside
+ * the app; checked without loading @capacitor/core.
  */
-function isIosApp(): boolean {
-	return (globalThis as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.() === 'ios';
+function nativePlatform(): 'ios' | 'android' | null {
+	const platform = (globalThis as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.();
+	return platform === 'ios' || platform === 'android' ? platform : null;
 }
 
-function randomNonce(): string {
-	return hex(crypto.getRandomValues(new Uint8Array(32)));
-}
-
-async function sha256Hex(text: string): Promise<string> {
-	return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))));
-}
-
-function hex(bytes: Uint8Array): string {
-	return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+function isCancelled(error: unknown): boolean {
+	const { code, message } = (error ?? {}) as { code?: unknown; message?: unknown };
+	return /cancel|error 1001/i.test(`${code ?? ''} ${message ?? error}`);
 }

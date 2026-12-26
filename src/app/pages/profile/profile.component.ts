@@ -5,8 +5,7 @@ import { AuthService, userPhoto } from '../../feature/auth/auth.service';
 import { I18nService } from '../../feature/i18n/i18n.service';
 import { TPipe } from '../../feature/i18n/t.pipe';
 
-/** `1001` is the Apple sheet closed by the user (ASAuthorizationError.canceled). */
-const SILENT_ERROR_CODES = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', '1001']);
+const SILENT_ERROR_CODES = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request']);
 
 /** Who you are (a guest or a Google account), how far you got, the appearance and language, and the account. */
 @Component({
@@ -21,6 +20,7 @@ export class ProfileComponent {
 	protected readonly user = this._auth.user;
 	protected readonly photo = computed(() => userPhoto(this.user()));
 	protected readonly isGuest = this._auth.isGuest;
+	protected readonly hasApple = this._auth.hasApple;
 	protected readonly pending = signal(false);
 	protected readonly signingOut = signal(false);
 	protected readonly confirmingDelete = signal(false);
