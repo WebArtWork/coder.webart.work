@@ -46,8 +46,9 @@
 	{
 		"file": "src/assets/seo/dashboard.jpg",
 		"route": "/",
-		"category": "Developer learning",
-		"lines": ["Architect better", "software."],
+		"category": "Для розробників",
+		"lines": ["Архітектура", "програмних систем"],
+		"tagline": "Розробляйте з розумінням.",
 		"edition": 5,
 		"mode": "built-in image_gen fresh master artwork + deterministic typography",
 		"source": "tools/seo/brand/seo-artwork-2026-11-04.png",
@@ -123,8 +124,9 @@
 	{
 		"file": "src/assets/seo/licenses.jpg",
 		"route": "/licenses",
-		"category": "Project information",
-		"lines": ["Licenses", "and credits"],
+		"category": "Про проєкт",
+		"lines": ["Ліцензії та подяки"],
+		"tagline": "Розробляйте з розумінням.",
 		"edition": 12,
 		"mode": "built-in image_gen fresh master artwork + deterministic typography",
 		"source": "tools/seo/brand/seo-artwork-2026-11-04.png",
@@ -442,8 +444,9 @@
 	{
 		"file": "src/assets/seo/practice.jpg",
 		"route": "/practices",
-		"category": "Practice",
-		"lines": ["Software", "engineering", "practice"],
+		"category": "Вправи",
+		"lines": ["Практика розробки", "програм"],
+		"tagline": "Розробляйте з розумінням.",
 		"edition": 41,
 		"mode": "built-in image_gen fresh master artwork + deterministic typography",
 		"source": "tools/seo/brand/seo-artwork-2026-11-04.png",
@@ -453,8 +456,9 @@
 	{
 		"file": "src/assets/seo/privacy.jpg",
 		"route": "/privacy",
-		"category": "Privacy",
-		"lines": ["Your data.", "Your control."],
+		"category": "Дані користувача",
+		"lines": ["Політика", "конфіденційності"],
+		"tagline": "Розробляйте з розумінням.",
 		"edition": 42,
 		"mode": "built-in image_gen fresh master artwork + deterministic typography",
 		"source": "tools/seo/brand/seo-artwork-2026-11-04.png",
@@ -1124,8 +1128,9 @@
 	{
 		"file": "src/assets/seo/theory.jpg",
 		"route": "/theories",
-		"category": "Lessons",
-		"lines": ["Software", "engineering", "lessons"],
+		"category": "Уроки",
+		"lines": ["Теорія розробки", "програм"],
+		"tagline": "Розробляйте з розумінням.",
 		"edition": 104,
 		"mode": "built-in image_gen fresh master artwork + deterministic typography",
 		"source": "tools/seo/brand/seo-artwork-2026-11-04.png",
@@ -1136,7 +1141,7 @@
 		"file": "src/assets/seo/glossary.jpg",
 		"route": "/glossary",
 		"precomposed": true,
-		"lines": ["Developer", "glossary"],
+		"lines": ["Глосарій", "розробника"],
 		"mode": "built-in image_gen artwork with separately typeset title",
 		"prompt": "A closed graphite reference book with glowing mint index tabs on a dark navy backdrop, with room for the title on the left."
 	},
@@ -1144,7 +1149,7 @@
 		"file": "src/assets/seo/roadmap.jpg",
 		"route": "/roadmap",
 		"precomposed": true,
-		"lines": ["Learning", "roadmap"],
+		"lines": ["План навчання"],
 		"mode": "built-in image_gen artwork with separately typeset title",
 		"prompt": "A graphite board with a serpentine mint route through twelve glowing stops, with room for the title on the left."
 	},
@@ -1152,7 +1157,7 @@
 		"file": "src/assets/seo/support.jpg",
 		"route": "/support",
 		"precomposed": true,
-		"lines": ["Support"],
+		"lines": ["Підтримка"],
 		"mode": "built-in image_gen artwork with separately typeset title",
 		"prompt": "A floating dark terminal with a mint speech bubble, with room for the title on the left."
 	}

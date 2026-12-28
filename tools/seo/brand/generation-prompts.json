@@ -6,24 +6,29 @@
 	"seoArtworkSource": "tools/seo/brand/seo-artwork-2026-11-04.png",
 	"seoCoverCopy": {
 		"/": {
-			"category": "Developer learning",
-			"lines": ["Architect better", "software."]
+			"category": "Для розробників",
+			"lines": ["Архітектура", "програмних систем"],
+			"tagline": "Розробляйте з розумінням."
 		},
 		"/licenses": {
-			"category": "Project information",
-			"lines": ["Licenses", "and credits"]
+			"category": "Про проєкт",
+			"lines": ["Ліцензії та подяки"],
+			"tagline": "Розробляйте з розумінням."
 		},
 		"/practices": {
-			"category": "Practice",
-			"lines": ["Software", "engineering", "practice"]
+			"category": "Вправи",
+			"lines": ["Практика розробки", "програм"],
+			"tagline": "Розробляйте з розумінням."
 		},
 		"/privacy": {
-			"category": "Privacy",
-			"lines": ["Your data.", "Your control."]
+			"category": "Дані користувача",
+			"lines": ["Політика", "конфіденційності"],
+			"tagline": "Розробляйте з розумінням."
 		},
 		"/theories": {
-			"category": "Lessons",
-			"lines": ["Software", "engineering", "lessons"]
+			"category": "Уроки",
+			"lines": ["Теорія розробки", "програм"],
+			"tagline": "Розробляйте з розумінням."
 		}
 	}
 }

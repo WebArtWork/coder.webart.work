@@ -111,8 +111,9 @@ const entries = files.map((file, index) => {
 	return {
 		file: `src/assets/seo/${file}`,
 		route,
-		category,
-		lines: wrap(title),
+		category: coverCopy?.category ?? category,
+		lines: coverCopy?.lines ?? wrap(title),
+		...(coverCopy?.tagline ? { tagline: coverCopy.tagline } : {}),
 		edition: index + 1,
 		mode: 'built-in image_gen master artwork + deterministic typography',
 		source: generation.seoArtworkSource ?? 'tools/seo/brand/architecture-source.png',

@@ -1,4 +1,4 @@
-param([switch]$SeoOnly)
+param([switch]$SeoOnly, [string[]]$SeoFiles)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -12,6 +12,11 @@ $seoArtPath = if ($generation.seoArtworkSource) { Join-Path $root $generation.se
 $seoArt = [System.Drawing.Image]::FromFile($seoArtPath)
 $entries = (Get-Content -Raw (Join-Path $PSScriptRoot 'image-prompts.json') | ConvertFrom-Json) |
     Where-Object { -not $_.precomposed }
+if ($SeoFiles) {
+    $entries = @($entries | Where-Object { [IO.Path]::GetFileName($_.file) -in $SeoFiles })
+    if ($entries.Count -ne $SeoFiles.Count) { throw 'Each SEO filename must match a renderable cover.' }
+    $SeoOnly = $true
+}
 
 function New-Canvas([int]$width, [int]$height) {
     $bitmap = New-Object System.Drawing.Bitmap($width, $height)
@@ -92,7 +97,8 @@ foreach ($entry in $entries) {
         $y += 65
     }
     $g.FillRectangle($mint, 72, 451, 44, 3)
-    $g.DrawString('Build with understanding.', $smallFont, $muted, 72, 478)
+    $tagline = if ($entry.tagline) { $entry.tagline } else { 'Build with understanding.' }
+    $g.DrawString($tagline, $smallFont, $muted, 72, 478)
     $g.DrawString('coder.webart.work', $smallFont, $muted, 72, 553)
     $label = '{0:D2} / CODER' -f $entry.edition
     $g.DrawString($label, $smallFont, $muted, 1000, 553)
