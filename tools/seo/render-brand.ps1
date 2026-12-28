@@ -7,12 +7,13 @@ $assets = Join-Path $root 'src/assets'
 $brand = Join-Path $PSScriptRoot 'brand'
 $logo = [System.Drawing.Image]::FromFile((Join-Path $brand 'logo-source.png'))
 $art = [System.Drawing.Image]::FromFile((Join-Path $brand 'architecture-source.png'))
-$generation = Get-Content -Raw (Join-Path $brand 'generation-prompts.json') | ConvertFrom-Json
+$generation = Get-Content -Raw -Encoding UTF8 (Join-Path $brand 'generation-prompts.json') | ConvertFrom-Json
 $seoArtPath = if ($generation.seoArtworkSource) { Join-Path $root $generation.seoArtworkSource } else { Join-Path $brand 'architecture-source.png' }
 $seoArt = [System.Drawing.Image]::FromFile($seoArtPath)
-$entries = (Get-Content -Raw (Join-Path $PSScriptRoot 'image-prompts.json') | ConvertFrom-Json) |
+$entries = (Get-Content -Raw -Encoding UTF8 (Join-Path $PSScriptRoot 'image-prompts.json') | ConvertFrom-Json) |
     Where-Object { -not $_.precomposed }
-if ($SeoFiles) {
+if ($PSBoundParameters.ContainsKey('SeoFiles')) {
+    if (-not $SeoFiles) { throw 'SeoFiles is empty: name at least one cover, or leave it out to render everything.' }
     $entries = @($entries | Where-Object { [IO.Path]::GetFileName($_.file) -in $SeoFiles })
     if ($entries.Count -ne $SeoFiles.Count) { throw 'Each SEO filename must match a renderable cover.' }
     $SeoOnly = $true
