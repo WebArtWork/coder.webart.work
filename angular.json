@@ -51,7 +51,6 @@
 								"input": "src/assets",
 								"output": "/",
 								"ignore": [
-									"chess-knight.png",
 									"icons/*.webp"
 								]
 							},
