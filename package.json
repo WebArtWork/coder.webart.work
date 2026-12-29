@@ -7,16 +7,7 @@
 		"build": "ng build --configuration=production && node tools/licenses/copy-licenses.mjs",
 		"build:seo": "npm run seo:check-images && npm run build && node tools/seo/generate-static-seo.mjs && node tools/seo/check-images.mjs --built",
 		"seo:check-images": "node tools/seo/check-images.mjs",
-		"rules": "firebase deploy --only firestore:rules --project coder-50e2e",
-		"games:extract": "node tools/games/extract-games.mjs",
-		"games:analyze": "node tools/games/analyze-games.mjs",
-		"games:import": "tsc -p tools/chess-import/tsconfig.json && vitest run --config tools/chess-import/vitest.config.ts --silent && node --disable-warning=ExperimentalWarning tools/chess-import/src/cli.ts",
-		"games:clear": "node --disable-warning=ExperimentalWarning tools/chess-import/src/cli.ts clear",
-		"games:wipe": "node --disable-warning=ExperimentalWarning tools/chess-import/src/cli.ts wipe",
-		"games:refresh": "node --disable-warning=ExperimentalWarning tools/chess-import/src/cli.ts refresh",
-		"games:lookahead": "node --disable-warning=ExperimentalWarning tools/chess-import/src/cli.ts lookahead",
-		"games:enrich": "node --disable-warning=ExperimentalWarning tools/chess-import/src/cli.ts enrich",
-		"games:import:sample": "node --disable-warning=ExperimentalWarning tools/chess-import/src/cli.ts --max-scan 3000 --max-export 20 --work-dir tools/chess-import/.work/sample --output tools/chess-import/.work/sample/out/games.json --app-dir tools/chess-import/.work/sample/app --history tools/chess-import/.work/sample/history.json"
+		"rules": "firebase deploy --only firestore:rules --project coder-50e2e"
 	},
 	"dependencies": {
 		"@angular/common": "22.3.4",
@@ -36,18 +27,15 @@
 		"@foblex/flow": "^19.5.0",
 		"@fontsource-variable/inter": "^6.0.0",
 		"@fontsource-variable/inter-tight": "^6.0.0",
-		"@lichess-org/chessground": "^10.5.0",
 		"@wawjs/ngx-core": "22.0.19",
 		"@wawjs/ngx-default": "22.0.5",
 		"@wawjs/ngx-translate": "22.0.18",
 		"@wawjs/ngx-ui": "22.0.18",
-		"chess.js": "^1.4.0",
 		"express": "5.3.0",
 		"firebase": "^13.5.1",
 		"jsqr": "^1.4.0",
 		"qrcode": "^1.5.4",
 		"rxjs": "7.8.2",
-		"stockfish": "^19.0.2",
 		"tslib": "2.9.1"
 	},
 	"devDependencies": {

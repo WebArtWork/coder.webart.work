@@ -2,7 +2,7 @@
 	"applinks": {
 		"details": [
 			{
-				"appIDs": ["REPLACE_WITH_TEAM_ID.work.webart.chess"],
+				"appIDs": ["REPLACE_WITH_TEAM_ID.work.webart.coder"],
 				"components": [{ "/": "/*" }]
 			}
 		]

@@ -28,5 +28,4 @@ GitHub Pages through `.github/workflows/deploy.yml`, with `CNAME` set to `coder.
 GPL-3.0-or-later.
 
 Content lives in `src/data/architecture/lessons.json`. Generated brand sources, exact image prompts
-and export instructions are in `tools/seo/brand/`. The previous chess implementation and inherited
-Firebase configuration remain in source for reference; they are not used by the new public routes.
+and export instructions are in `tools/seo/brand/`.
