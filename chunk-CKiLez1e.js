@@ -1,0 +1,1 @@
+var o=`ceo@webart.work`;var t=`https://github.com/WebArtWork/coder.webart.work`;export{t as n,o as t};
